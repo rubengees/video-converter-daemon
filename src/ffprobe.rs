@@ -1,4 +1,4 @@
-use anyhow::{Context, anyhow};
+use anyhow::Context;
 use serde::Deserialize;
 use serde_aux::prelude::*;
 use std::cmp::max_by_key;
