@@ -10,11 +10,9 @@ const AV1_BPP: f64 = 0.1;
 const FRAME_EXPONENT: f64 = 0.75;
 const FRAME_RATES: &[u16] = &[30, 60, 120, 144, 240];
 
-const BASE_FLAGS: &[&str] = &[
-    "-progress",
-    "pipe:1",
-    "-loglevel",
-    "error",
+const BASE_FLAGS: &[&str] = &["-progress", "pipe:1", "-loglevel", "error"];
+
+const LINUX_FLAGS: &[&str] = &[
     "-hwaccel",
     "vaapi",
     "-hwaccel_device",
@@ -23,7 +21,10 @@ const BASE_FLAGS: &[&str] = &[
     "vaapi",
 ];
 
-const BASE_OUTPUT_VIDEO_FLAGS: &[&str] = &["-c:v", "av1_vaapi"];
+const WINDOWS_FLAGS: &[&str] = &["-hwaccel", "d3d11va", "-hwaccel_output_format", "d3d11"];
+
+const LINUX_AMD_ENCODER: &str = "av1_vaapi";
+const WINDOWS_AMD_ENCODER: &str = "av1_amf";
 
 const BASE_OUTPUT_AUDIO_FLAGS: &[&str] = &["-c:a", "libopus", "-b:a", "128k"];
 
@@ -52,6 +53,12 @@ pub fn convert_video(
         stream_indices.push("-map".to_string());
         stream_indices.push(format!("0:{}", audio.index));
     }
+    
+    let platform_flags = if cfg!(windows) {
+        WINDOWS_FLAGS
+    } else {
+        LINUX_FLAGS
+    };
 
     let video_already_converted = video_info.video.codec_name == "av1"
         && (0..=target_bitrate as u64).contains(&video_info.video.bit_rate.unwrap_or_default());
@@ -59,22 +66,26 @@ pub fn convert_video(
     let fps = target_frame_rate.to_string();
     let bitrate = target_bitrate.to_string();
     let maxrate = (target_bitrate * 1.25).round().to_string();
-
+    
     let video_args = if video_already_converted {
         vec!["-c:v", "copy"]
     } else {
-        BASE_OUTPUT_VIDEO_FLAGS
-            .iter()
-            .copied()
-            .chain([
-                "-fpsmax",
-                fps.as_str(),
-                "-b:v",
-                bitrate.as_str(),
-                "-maxrate",
-                maxrate.as_str(),
-            ])
-            .collect_vec()
+        let encoder = if cfg!(windows) {
+            WINDOWS_AMD_ENCODER
+        } else {
+            LINUX_AMD_ENCODER
+        };
+
+        vec![
+            "-c:v",
+            encoder,
+            "-fpsmax",
+            fps.as_str(),
+            "-b:v",
+            bitrate.as_str(),
+            "-maxrate",
+            maxrate.as_str(),
+        ]
     };
 
     let audio_args = match &video_info.audio {
@@ -94,6 +105,7 @@ pub fn convert_video(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .args(BASE_FLAGS)
+        .args(platform_flags)
         .arg("-i")
         .arg(input_path)
         .args(stream_indices)
