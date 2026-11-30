@@ -27,10 +27,12 @@ fn main() -> anyhow::Result<()> {
     // }
 
     let cli = Cli::parse();
-    let input = cli.input;
-    let output = cli.output;
+    let input = std::path::absolute(cli.input).context("Invalid input path")?;
+    let output = std::path::absolute(cli.output).context("Invalid output path")?;
 
     println!("Starting video-converter-daemon");
+    println!("  Input: file://{}", input.as_path().display());
+    println!("  Output: file://{}", output.as_path().display());
 
     create_dir_all(&input)
         .with_context(|| format!("Failed to create input directory {:?}", input))?;
