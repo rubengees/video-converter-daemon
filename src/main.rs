@@ -35,9 +35,9 @@ fn main() -> anyhow::Result<()> {
     println!("  Output: file://{}", output.as_path().display());
 
     create_dir_all(&input)
-        .with_context(|| format!("Failed to create input directory {:?}", input))?;
+        .with_context(|| format!("Failed to create input directory {}", input.display()))?;
     create_dir_all(&output)
-        .with_context(|| format!("Failed to create output directory {:?}", output))?;
+        .with_context(|| format!("Failed to create output directory {}", output.display()))?;
 
     println!("Starting file watcher");
 
@@ -46,17 +46,17 @@ fn main() -> anyhow::Result<()> {
 
     watcher
         .watch(Path::new(&input), RecursiveMode::Recursive)
-        .with_context(|| format!("Failed to start watcher in {input:?}"))?;
+        .with_context(|| format!("Failed to start watcher in {}", input.display()))?;
 
     println!("Checking input folder");
 
     let dir = fs::read_dir(&input)
-        .with_context(|| format!("Failed to read input directory {input:?}"))?;
+        .with_context(|| format!("Failed to read input directory {}", input.display()))?;
 
     for entry in dir {
         match entry {
             Ok(entry) => try_convert(&entry.path())?,
-            Err(e) => println!("List error: {:?}", e),
+            Err(e) => eprintln!("Directory list error: {e}"),
         }
     }
 
@@ -76,14 +76,14 @@ fn main() -> anyhow::Result<()> {
                     try_convert(&path.to_path_buf())?
                 }
             }
-            Err(e) => println!("Watch error: {:?}", e),
+            Err(e) => eprintln!("Directory watch error: {e}"),
         }
     }
 
     Ok(())
 }
 
-fn try_convert(input_path: &PathBuf) -> anyhow::Result<()> {
+fn try_convert(input_path: &Path) -> anyhow::Result<()> {
     if input_path.is_dir() {
         return Ok(());
     }
@@ -96,7 +96,7 @@ fn try_convert(input_path: &PathBuf) -> anyhow::Result<()> {
     let output_path = &Path::new("output").join(file_name);
 
     if fs::exists(output_path).unwrap_or(false) {
-        println!("File {output_path:?} already exists");
+        println!("File {} already exists", output_path.display());
 
         return Ok(());
     }
@@ -108,8 +108,8 @@ fn try_convert(input_path: &PathBuf) -> anyhow::Result<()> {
     create_dir_all("output").context("Failed to create output directory")?;
 
     match convert_video(input_path, output_path, video_info) {
-        Ok(_) => println!("Successfully converted file {input_path:?}"),
-        Err(err) => println!("Failed to convert file {input_path:?}: {err}"),
+        Ok(_) => println!("Successfully converted file {}", input_path.display()),
+        Err(err) => eprintln!("Failed to convert file {}: {err}", input_path.display()),
     }
 
     Ok(())

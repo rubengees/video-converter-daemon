@@ -125,7 +125,8 @@ pub(crate) fn probe_video(input_path: &Path) -> anyhow::Result<Option<VideoInfo>
 
         if GENERAL_ERROR_RANGE.contains(&ffprobe_output.error.code) {
             eprintln!(
-                "ffprobe failed for {input_path:?}: {}",
+                "ffprobe failed for {}: {}",
+                input_path.display(),
                 ffprobe_output.error.string
             );
         }
