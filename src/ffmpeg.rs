@@ -1,6 +1,7 @@
 use crate::ffprobe::VideoInfo;
 use anyhow::Context;
 use itertools::Itertools;
+use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -10,7 +11,15 @@ const AV1_BPP: f64 = 0.1;
 const FRAME_EXPONENT: f64 = 0.75;
 const FRAME_RATES: &[u16] = &[30, 60, 120, 144, 240];
 
-const BASE_FLAGS: &[&str] = &["-progress", "pipe:1", "-loglevel", "error"];
+const BASE_FLAGS: &[&str] = &[
+    "-y",
+    "-progress",
+    "pipe:1",
+    "-loglevel",
+    "error",
+    "-f",
+    "mp4",
+];
 
 const LINUX_FLAGS: &[&str] = &[
     "-hwaccel",
@@ -53,7 +62,7 @@ pub fn convert_video(
         stream_indices.push("-map".to_string());
         stream_indices.push(format!("0:{}", audio.index));
     }
-    
+
     let platform_flags = if cfg!(windows) {
         WINDOWS_FLAGS
     } else {
@@ -66,7 +75,7 @@ pub fn convert_video(
     let fps = target_frame_rate.to_string();
     let bitrate = target_bitrate.to_string();
     let maxrate = (target_bitrate * 1.25).round().to_string();
-    
+
     let video_args = if video_already_converted {
         vec!["-c:v", "copy"]
     } else {
@@ -101,6 +110,8 @@ pub fn convert_video(
         None => vec![],
     };
 
+    let tmp_output_path = &output_path.with_added_extension("part");
+
     ffmpeg_command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -109,9 +120,10 @@ pub fn convert_video(
         .arg("-i")
         .arg(input_path)
         .args(stream_indices)
+        .args(["-f", "mp4"])
         .args(video_args)
         .args(audio_args)
-        .arg(output_path);
+        .arg(tmp_output_path);
 
     println!(
         "Starting conversion: {}",
@@ -147,7 +159,15 @@ pub fn convert_video(
         .wait_with_output()
         .context("Failed to wait for ffmpeg process")?;
 
-    if !result.status.success() {
+    if result.status.success() {
+        fs::rename(tmp_output_path, output_path).with_context(|| {
+            format!(
+                "Failed to move {} to {}",
+                tmp_output_path.display(),
+                output_path.display()
+            )
+        })?;
+    } else {
         let stderr = String::from_utf8(result.stderr).unwrap_or_default();
         let stderr = stderr.trim();
 
