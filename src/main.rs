@@ -21,11 +21,6 @@ struct Cli {
 }
 
 fn main() -> anyhow::Result<()> {
-    // TODO: Test
-    // for entry in fs::read_dir("output")? {
-    //     fs::remove_file(entry?.path())?;
-    // }
-
     let cli = Cli::parse();
     let input = std::path::absolute(cli.input).context("Invalid input path")?;
     let output = std::path::absolute(cli.output).context("Invalid output path")?;
@@ -59,9 +54,6 @@ fn main() -> anyhow::Result<()> {
             Err(e) => eprintln!("Directory list error: {e}"),
         }
     }
-
-    // TODO: Test
-    // try_convert(&PathBuf::from_str("input/example-streams.mkv").unwrap())?;
 
     println!("Waiting for file events");
 
