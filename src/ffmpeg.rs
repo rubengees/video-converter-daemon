@@ -70,7 +70,7 @@ pub fn convert_video(
     };
 
     let video_already_converted = video_info.video.codec_name == "av1"
-        && (0..=target_bitrate as u64).contains(&video_info.video.bit_rate.unwrap_or_default());
+        && (1..=target_bitrate as u64).contains(&video_info.video.bit_rate.unwrap_or_default());
 
     let fps = target_frame_rate.to_string();
     let bitrate = target_bitrate.to_string();
@@ -100,7 +100,7 @@ pub fn convert_video(
     let audio_args = match &video_info.audio {
         Some(audio) => {
             if audio.codec_name == "opus"
-                && (0..=128_000).contains(&audio.bit_rate.unwrap_or_default())
+                && (1..=128_000).contains(&audio.bit_rate.unwrap_or_default())
             {
                 vec!["-c:a", "copy"]
             } else {
