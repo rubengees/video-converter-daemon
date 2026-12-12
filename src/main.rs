@@ -1,8 +1,10 @@
 mod ffmpeg;
 mod ffprobe;
+mod utils;
 
 use crate::ffmpeg::convert_video;
 use crate::ffprobe::probe_video;
+use crate::utils::file_url;
 use anyhow::Context;
 use clap::Parser;
 use notify::{Event, RecursiveMode, Watcher};
@@ -26,13 +28,14 @@ fn main() -> anyhow::Result<()> {
     let output = std::path::absolute(cli.output).context("Invalid output path")?;
 
     println!("Starting video-converter-daemon");
-    println!("  Input: file://{}", input.as_path().display());
-    println!("  Output: file://{}", output.as_path().display());
 
     create_dir_all(&input)
         .with_context(|| format!("Failed to create input directory {}", input.display()))?;
     create_dir_all(&output)
         .with_context(|| format!("Failed to create output directory {}", output.display()))?;
+
+    println!("  Input:  {}", file_url(&input));
+    println!("  Output: {}", file_url(&output));
 
     println!("Starting file watcher");
 
@@ -40,7 +43,7 @@ fn main() -> anyhow::Result<()> {
     let mut watcher = notify::recommended_watcher(tx).context("Failed to create watcher")?;
 
     watcher
-        .watch(Path::new(&input), RecursiveMode::Recursive)
+        .watch(&input, RecursiveMode::Recursive)
         .with_context(|| format!("Failed to start watcher in {}", input.display()))?;
 
     println!("Checking input folder");
@@ -50,7 +53,7 @@ fn main() -> anyhow::Result<()> {
 
     for entry in dir {
         match entry {
-            Ok(entry) => try_convert(&entry.path())?,
+            Ok(entry) => try_convert(&entry.path(), &output)?,
             Err(e) => eprintln!("Directory list error: {e}"),
         }
     }
@@ -65,7 +68,7 @@ fn main() -> anyhow::Result<()> {
                 }
 
                 for path in event.paths {
-                    try_convert(&path.to_path_buf())?
+                    try_convert(&path, &output)?
                 }
             }
             Err(e) => eprintln!("Directory watch error: {e}"),
@@ -75,7 +78,7 @@ fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-fn try_convert(input_path: &Path) -> anyhow::Result<()> {
+fn try_convert(input_path: &Path, output_dir: &Path) -> anyhow::Result<()> {
     if input_path.is_dir() {
         return Ok(());
     }
@@ -85,10 +88,10 @@ fn try_convert(input_path: &Path) -> anyhow::Result<()> {
         None => return Ok(()),
     };
 
-    let output_path = &Path::new("output").join(file_name);
+    let output_path = output_dir.join(file_name);
 
-    if fs::exists(output_path).unwrap_or(false) {
-        println!("File {} already exists", output_path.display());
+    if fs::exists(&output_path).unwrap_or(false) {
+        println!("{} already exists", file_url(&output_path));
 
         return Ok(());
     }
@@ -97,11 +100,16 @@ fn try_convert(input_path: &Path) -> anyhow::Result<()> {
         return Ok(());
     };
 
-    create_dir_all("output").context("Failed to create output directory")?;
+    create_dir_all(output_dir)
+        .with_context(|| format!("Failed to create output directory {}", output_dir.display()))?;
 
-    match convert_video(input_path, output_path, video_info) {
-        Ok(_) => println!("Successfully converted file {}", input_path.display()),
-        Err(err) => eprintln!("Failed to convert file {}: {err}", input_path.display()),
+    match convert_video(input_path, &output_path, video_info) {
+        Ok(_) => println!(
+            "Successfully converted {} -> {}",
+            file_url(input_path),
+            file_url(&output_path)
+        ),
+        Err(err) => eprintln!("Failed to convert {}: {err}", file_url(input_path)),
     }
 
     Ok(())

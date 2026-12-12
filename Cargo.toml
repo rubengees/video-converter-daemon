@@ -12,3 +12,4 @@ serde = { version = "1.0.229", features = ["derive"] }
 indent = "0.1.1"
 clap = { version = "4.6.7", features = ["derive"] }
 serde-aux = "4.7.0"
+url = "2.5.9"
