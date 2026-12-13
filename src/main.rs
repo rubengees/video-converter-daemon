@@ -7,10 +7,14 @@ use crate::ffprobe::probe_video;
 use crate::utils::file_url;
 use anyhow::Context;
 use clap::Parser;
-use notify::{Event, RecursiveMode, Watcher};
+use mpsc::channel;
+use notify_debouncer_full::notify::RecursiveMode;
+use notify_debouncer_full::{DebounceEventResult, new_debouncer};
 use std::fs::create_dir_all;
 use std::path::PathBuf;
+use std::time::Duration;
 use std::{path, path::Path, sync::mpsc};
+use itertools::Itertools;
 use walkdir::WalkDir;
 
 #[derive(Parser)]
@@ -40,8 +44,9 @@ fn main() -> anyhow::Result<()> {
 
     println!("Starting file watcher");
 
-    let (tx, rx) = mpsc::channel::<notify::Result<Event>>();
-    let mut watcher = notify::recommended_watcher(tx).context("Failed to create watcher")?;
+    let (tx, rx) = channel::<DebounceEventResult>();
+    let mut watcher =
+        new_debouncer(Duration::from_secs(1), None, tx).context("Failed to create watcher")?;
 
     watcher
         .watch(&input, RecursiveMode::Recursive)
@@ -64,20 +69,22 @@ fn main() -> anyhow::Result<()> {
 
     for event in rx {
         match event {
-            Ok(event) => {
-                if !(event.kind.is_create() || event.kind.is_modify()) {
-                    continue;
-                }
+            Ok(events) => {
+                for event in events {
+                    if !(event.kind.is_create() || event.kind.is_modify()) {
+                        continue;
+                    }
 
-                for path in event.paths {
-                    let relative_path = path.strip_prefix(&input)?;
+                    for path in &event.paths {
+                        let relative_path = path.strip_prefix(&input)?;
 
-                    if let Err(e) = try_convert(&input, relative_path, &output) {
-                        eprintln!("Failed to convert file {}: {e:#}", path.display())
+                        if let Err(e) = try_convert(&input, relative_path, &output) {
+                            eprintln!("Failed to convert file {}: {e:#}", path.display())
+                        }
                     }
                 }
             }
-            Err(e) => eprintln!("Directory watch error: {e:#}"),
+            Err(e) => eprintln!("Directory watch errors: {}", e.iter().join(", ")),
         }
     }
 
