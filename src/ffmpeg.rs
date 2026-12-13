@@ -1,5 +1,5 @@
 use crate::ffprobe::VideoInfo;
-use anyhow::Context;
+use anyhow::{Context, anyhow};
 use itertools::Itertools;
 use std::fs;
 use std::io::{BufRead, BufReader};
@@ -17,8 +17,6 @@ const BASE_FLAGS: &[&str] = &[
     "pipe:1",
     "-loglevel",
     "error",
-    "-f",
-    "mp4",
 ];
 
 const LINUX_FLAGS: &[&str] = &[
@@ -168,18 +166,16 @@ pub fn convert_video(
             )
         })?;
     } else {
+        let _ = fs::remove_file(tmp_output_path);
+
         let stderr = String::from_utf8(result.stderr).unwrap_or_default();
         let stderr = stderr.trim();
 
-        eprintln!(
-            "Failed to convert file {}{}",
-            input_path.to_string_lossy(),
-            if !stderr.is_empty() { ":" } else { "" }
-        );
-
-        if !stderr.is_empty() {
-            eprintln!("{}", indent::indent_all_by(2, stderr))
-        }
+        return if stderr.is_empty() {
+            Err(anyhow!("ffmpeg error"))
+        } else {
+            Err(anyhow!("ffmpeg error: {}", stderr))
+        };
     }
 
     Ok(())

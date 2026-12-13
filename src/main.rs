@@ -53,8 +53,12 @@ fn main() -> anyhow::Result<()> {
 
     for entry in dir {
         match entry {
-            Ok(entry) => try_convert(&entry.path(), &output)?,
-            Err(e) => eprintln!("Directory list error: {e}"),
+            Ok(entry) => {
+                if let Err(e) = try_convert(&entry.path(), &output) {
+                    eprintln!("Failed to convert file {}: {e:#}", entry.path().display())
+                }
+            }
+            Err(e) => eprintln!("Directory list error: {e:#}"),
         }
     }
 
@@ -68,10 +72,12 @@ fn main() -> anyhow::Result<()> {
                 }
 
                 for path in event.paths {
-                    try_convert(&path, &output)?
+                    if let Err(e) = try_convert(&path, &output) {
+                        eprintln!("Failed to convert file {}: {e:#}", path.display())
+                    }
                 }
             }
-            Err(e) => eprintln!("Directory watch error: {e}"),
+            Err(e) => eprintln!("Directory watch error: {e:#}"),
         }
     }
 
@@ -88,10 +94,10 @@ fn try_convert(input_path: &Path, output_dir: &Path) -> anyhow::Result<()> {
         None => return Ok(()),
     };
 
-    let output_path = output_dir.join(file_name);
+    let output_path = &output_dir.join(file_name);
 
-    if fs::exists(&output_path).unwrap_or(false) {
-        println!("{} already exists", file_url(&output_path));
+    if fs::exists(output_path).unwrap_or(false) {
+        println!("{} already exists", file_url(output_path));
 
         return Ok(());
     }
@@ -103,14 +109,13 @@ fn try_convert(input_path: &Path, output_dir: &Path) -> anyhow::Result<()> {
     create_dir_all(output_dir)
         .with_context(|| format!("Failed to create output directory {}", output_dir.display()))?;
 
-    match convert_video(input_path, &output_path, video_info) {
-        Ok(_) => println!(
-            "Successfully converted {} -> {}",
-            file_url(input_path),
-            file_url(&output_path)
-        ),
-        Err(err) => eprintln!("Failed to convert {}: {err}", file_url(input_path)),
-    }
+    convert_video(input_path, output_path, video_info)?;
+
+    println!(
+        "Successfully converted {} -> {}",
+        file_url(input_path),
+        file_url(output_path)
+    );
 
     Ok(())
 }
