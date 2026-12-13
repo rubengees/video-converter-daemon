@@ -4,7 +4,7 @@ use serde_aux::prelude::*;
 use std::cmp::max_by_key;
 use std::ops::Range;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 const FLAGS: &[&str] = &[
     "-v",
@@ -115,6 +115,7 @@ pub(crate) struct VideoInfoAudioStream {
 
 pub(crate) fn probe_video(input_path: &Path) -> anyhow::Result<Option<VideoInfo>> {
     let ffprobe_result = Command::new("ffprobe")
+        .stdin(Stdio::null())
         .args(FLAGS)
         .arg(input_path)
         .output()?;

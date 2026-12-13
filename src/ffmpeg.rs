@@ -105,6 +105,7 @@ pub fn convert_video(
     let tmp_output_path = &output_path.with_added_extension("part");
 
     ffmpeg_command
+        .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .args(BASE_FLAGS)
