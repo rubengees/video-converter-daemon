@@ -10,7 +10,7 @@ use clap::Parser;
 use notify::{Event, RecursiveMode, Watcher};
 use std::fs::create_dir_all;
 use std::path::PathBuf;
-use std::{fs, path, path::Path, sync::mpsc};
+use std::{path, path::Path, sync::mpsc};
 use walkdir::WalkDir;
 
 #[derive(Parser)]
@@ -87,13 +87,13 @@ fn main() -> anyhow::Result<()> {
 fn try_convert(input_dir: &Path, input_file: &Path, output_dir: &Path) -> anyhow::Result<()> {
     let full_path = &input_dir.join(input_file);
 
-    if full_path.is_dir() {
+    if !full_path.is_file() {
         return Ok(());
     }
 
     let output_path = &output_dir.join(input_file);
 
-    if fs::exists(output_path).unwrap_or(false) {
+    if output_path.exists() {
         println!("{} already exists", file_url(output_path));
 
         return Ok(());
@@ -109,7 +109,7 @@ fn try_convert(input_dir: &Path, input_file: &Path, output_dir: &Path) -> anyhow
         })?;
     }
 
-    convert_video(full_path, output_path, video_info)?;
+    convert_video(full_path, output_path, &video_info)?;
 
     println!(
         "Successfully converted {} -> {}",

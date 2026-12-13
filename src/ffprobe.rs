@@ -153,7 +153,7 @@ pub(crate) fn probe_video(input_path: &Path) -> anyhow::Result<Option<VideoInfo>
                     s.as_ref().map(|s| s.disposition.default)
                 })
             }
-            _ => {}
+            FFProbeOutputStream::Other => {}
         }
     }
 
