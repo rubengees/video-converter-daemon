@@ -10,7 +10,8 @@ use clap::Parser;
 use notify::{Event, RecursiveMode, Watcher};
 use std::fs::create_dir_all;
 use std::path::PathBuf;
-use std::{fs, path::Path, sync::mpsc};
+use std::{fs, path, path::Path, sync::mpsc};
+use walkdir::WalkDir;
 
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
@@ -24,8 +25,8 @@ struct Cli {
 
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
-    let input = std::path::absolute(cli.input).context("Invalid input path")?;
-    let output = std::path::absolute(cli.output).context("Invalid output path")?;
+    let input = path::absolute(cli.input).context("Invalid input path")?;
+    let output = path::absolute(cli.output).context("Invalid output path")?;
 
     println!("Starting video-converter-daemon");
 
@@ -48,13 +49,10 @@ fn main() -> anyhow::Result<()> {
 
     println!("Checking input folder");
 
-    let dir = fs::read_dir(&input)
-        .with_context(|| format!("Failed to read input directory {}", input.display()))?;
-
-    for entry in dir {
+    for entry in WalkDir::new(&input) {
         match entry {
             Ok(entry) => {
-                if let Err(e) = try_convert(&entry.path(), &output) {
+                if let Err(e) = try_convert(&input, entry.relative_path(), &output) {
                     eprintln!("Failed to convert file {}: {e:#}", entry.path().display())
                 }
             }
@@ -72,7 +70,9 @@ fn main() -> anyhow::Result<()> {
                 }
 
                 for path in event.paths {
-                    if let Err(e) = try_convert(&path, &output) {
+                    let relative_path = path.strip_prefix(&input)?;
+
+                    if let Err(e) = try_convert(&input, relative_path, &output) {
                         eprintln!("Failed to convert file {}: {e:#}", path.display())
                     }
                 }
@@ -84,17 +84,14 @@ fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-fn try_convert(input_path: &Path, output_dir: &Path) -> anyhow::Result<()> {
-    if input_path.is_dir() {
+fn try_convert(input_dir: &Path, input_file: &Path, output_dir: &Path) -> anyhow::Result<()> {
+    let full_path = &input_dir.join(input_file);
+
+    if full_path.is_dir() {
         return Ok(());
     }
 
-    let file_name = match input_path.file_name() {
-        Some(name) => name,
-        None => return Ok(()),
-    };
-
-    let output_path = &output_dir.join(file_name);
+    let output_path = &output_dir.join(input_file);
 
     if fs::exists(output_path).unwrap_or(false) {
         println!("{} already exists", file_url(output_path));
@@ -102,18 +99,21 @@ fn try_convert(input_path: &Path, output_dir: &Path) -> anyhow::Result<()> {
         return Ok(());
     }
 
-    let Some(video_info) = probe_video(input_path)? else {
+    let Some(video_info) = probe_video(full_path)? else {
         return Ok(());
     };
 
-    create_dir_all(output_dir)
-        .with_context(|| format!("Failed to create output directory {}", output_dir.display()))?;
+    if let Some(parent) = output_path.parent() {
+        create_dir_all(parent).with_context(|| {
+            format!("Failed to create output directory {}", output_dir.display())
+        })?;
+    }
 
-    convert_video(input_path, output_path, video_info)?;
+    convert_video(full_path, output_path, video_info)?;
 
     println!(
         "Successfully converted {} -> {}",
-        file_url(input_path),
+        file_url(full_path),
         file_url(output_path)
     );
 
