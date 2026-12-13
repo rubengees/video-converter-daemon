@@ -142,7 +142,7 @@ pub fn convert_video(
                 "progress" => {
                     let progress_percent = f64::min(100.0, (out_time_us / duration_us) * 100.0);
 
-                    println!("{progress_percent:.1}% ({fps} fps)")
+                    println!("{progress_percent:.1}% ({fps} fps)");
                 }
                 _ => {}
             }
@@ -170,7 +170,7 @@ pub fn convert_video(
         return if stderr.is_empty() {
             Err(anyhow!("ffmpeg error"))
         } else {
-            Err(anyhow!("ffmpeg error: {}", stderr))
+            Err(anyhow!("ffmpeg error: {stderr}"))
         };
     }
 

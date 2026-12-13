@@ -58,7 +58,7 @@ fn main() -> anyhow::Result<()> {
         match entry {
             Ok(entry) => {
                 if let Err(e) = try_convert(&input, entry.relative_path(), &output) {
-                    eprintln!("Failed to convert file {}: {e:#}", entry.path().display())
+                    eprintln!("Failed to convert file {}: {e:#}", entry.path().display());
                 }
             }
             Err(e) => eprintln!("Directory list error: {e:#}"),
@@ -79,7 +79,7 @@ fn main() -> anyhow::Result<()> {
                         let relative_path = path.strip_prefix(&input)?;
 
                         if let Err(e) = try_convert(&input, relative_path, &output) {
-                            eprintln!("Failed to convert file {}: {e:#}", path.display())
+                            eprintln!("Failed to convert file {}: {e:#}", path.display());
                         }
                     }
                 }

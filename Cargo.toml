@@ -3,6 +3,12 @@ name = "video-converter-daemon"
 version = "0.1.0"
 edition = "2024"
 
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+too_many_lines = "allow"
+
 [dependencies]
 itertools = "0.15.0"
 anyhow = "1.0.104"

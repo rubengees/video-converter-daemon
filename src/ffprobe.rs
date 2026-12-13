@@ -147,12 +147,12 @@ pub(crate) fn probe_video(input_path: &Path) -> anyhow::Result<Option<VideoInfo>
                 video_stream = max_by_key(video_stream, Some(stream), |s| {
                     s.as_ref()
                         .map(|s| (s.disposition.default, s.width * s.height))
-                })
+                });
             }
             FFProbeOutputStream::Audio(stream) => {
                 audio_stream = max_by_key(audio_stream, Some(stream), |s| {
                     s.as_ref().map(|s| s.disposition.default)
-                })
+                });
             }
             FFProbeOutputStream::Other => {}
         }
