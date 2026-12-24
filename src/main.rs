@@ -4,9 +4,10 @@ mod utils;
 
 use crate::ffmpeg::convert_video;
 use crate::ffprobe::probe_video;
-use crate::utils::file_url;
+use crate::utils::{default_input_dir, default_output_dir, file_url};
 use anyhow::Context;
 use clap::Parser;
+use itertools::Itertools;
 use mpsc::channel;
 use notify_debouncer_full::notify::RecursiveMode;
 use notify_debouncer_full::{DebounceEventResult, new_debouncer};
@@ -14,23 +15,36 @@ use std::fs::create_dir_all;
 use std::path::PathBuf;
 use std::time::Duration;
 use std::{path, path::Path, sync::mpsc};
-use itertools::Itertools;
 use walkdir::WalkDir;
 
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
 struct Cli {
-    #[arg(short, long, value_name = "INPUT", default_value = "input")]
-    input: PathBuf,
+    #[arg(
+        short,
+        long,
+        value_name = "INPUT",
+        env = "VIDEO_CONVERTER_DAEMON_INPUT",
+        help = "Input folder"
+    )]
+    input: Option<PathBuf>,
 
-    #[arg(short, long, value_name = "OUTPUT", default_value = "output")]
-    output: PathBuf,
+    #[arg(
+        short,
+        long,
+        value_name = "OUTPUT",
+        env = "VIDEO_CONVERTER_DAEMON_OUTPUT",
+        help = "Output folder"
+    )]
+    output: Option<PathBuf>,
 }
 
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
-    let input = path::absolute(cli.input).context("Invalid input path")?;
-    let output = path::absolute(cli.output).context("Invalid output path")?;
+    let input = path::absolute(cli.input.unwrap_or_else(default_input_dir))
+        .context("Invalid input path")?;
+    let output = path::absolute(cli.output.unwrap_or_else(default_output_dir))
+        .context("Invalid output path")?;
 
     println!("Starting video-converter-daemon");
 
