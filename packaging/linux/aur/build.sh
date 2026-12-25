@@ -2,13 +2,11 @@
 set -eou pipefail
 
 if [[ $# -ne 1 || -z $1 ]]; then
-  echo "usage: $0 <release-tag>" >&2
+  echo "usage: $0 <version>" >&2
   exit 1
 fi
 
-release_tag=$1
-
-version=${release_tag#v}
+version=$1
 dist_dir=dist
 aur_dir="$dist_dir/aur"
 tarball="$dist_dir/video-converter-daemon-$version-x86_64.tar.gz"
@@ -24,7 +22,6 @@ checksum=$(sha256sum "$tarball")
 checksum=${checksum%% *}
 
 sed -e "s/@PKGVER@/$version/g" \
-  -e "s/@RELEASE_TAG@/$release_tag/g" \
   -e "s/@SHA256SUM@/$checksum/g" \
   packaging/linux/aur/PKGBUILD >"$aur_dir/PKGBUILD"
 
