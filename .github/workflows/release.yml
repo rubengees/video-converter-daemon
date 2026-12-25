@@ -23,23 +23,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y dpkg-dev
 
-      - name: Install cargo-deb
-        uses: baptiste0928/cargo-install@8195d4f734a149db85385bb4102b42efcd373759 # v3.5.0
+      - name: Install packaging tools
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
-          crate: cargo-deb
-          version: '3.8.0'
-
-      - name: Install cargo-generate-rpm
-        uses: baptiste0928/cargo-install@8195d4f734a149db85385bb4102b42efcd373759 # v3.5.0
-        with:
-          crate: cargo-generate-rpm
-          version: '0.21.1'
-
-      - name: Install cargo-edit
-        uses: baptiste0928/cargo-install@8195d4f734a149db85385bb4102b42efcd373759 # v3.5.0
-        with:
-          crate: cargo-edit
-          version: '0.13.14'
+          tool: cargo-deb@3.8.0, cargo-generate-rpm@0.21.1, cargo-edit@0.13.14
 
       - name: Set version from release tag
         env:
