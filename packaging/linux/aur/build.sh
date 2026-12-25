@@ -24,6 +24,7 @@ checksum=$(sha256sum "$tarball")
 checksum=${checksum%% *}
 
 sed -e "s/@PKGVER@/$version/g" \
+  -e "s/@RELEASE_TAG@/$release_tag/g" \
   -e "s/@SHA256SUM@/$checksum/g" \
   packaging/linux/aur/PKGBUILD >"$aur_dir/PKGBUILD"
 

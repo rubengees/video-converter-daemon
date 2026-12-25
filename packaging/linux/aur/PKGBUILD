@@ -11,7 +11,7 @@ depends=("ffmpeg")
 provides=("video-converter-daemon")
 conflicts=("video-converter-daemon")
 install=video-converter-daemon.install
-source=("https://github.com/rubengees/video-converter-daemon/releases/download/v$pkgver/video-converter-daemon-$pkgver-x86_64.tar.gz")
+source=("https://github.com/rubengees/video-converter-daemon/releases/download/@RELEASE_TAG@/video-converter-daemon-$pkgver-x86_64.tar.gz")
 sha256sums=("@SHA256SUM@")
 
 package() {
