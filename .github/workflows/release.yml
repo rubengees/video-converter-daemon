@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev
+
+      - name: Install cargo-deb
+        uses: baptiste0928/cargo-install@8195d4f734a149db85385bb4102b42efcd373759 # v3.5.0
+        with:
+          crate: cargo-deb
+          version: '3.8.0'
+
+      - name: Install cargo-generate-rpm
+        uses: baptiste0928/cargo-install@8195d4f734a149db85385bb4102b42efcd373759 # v3.5.0
+        with:
+          crate: cargo-generate-rpm
+          version: '0.21.1'
+
+      - name: Install cargo-edit
+        uses: baptiste0928/cargo-install@8195d4f734a149db85385bb4102b42efcd373759 # v3.5.0
+        with:
+          crate: cargo-edit
+          version: '0.13.14'
+
+      - name: Set version from release tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: cargo set-version --workspace "${RELEASE_TAG#v}"
+
+      - name: Build binary
+        run: cargo build --release --locked
+
+      - name: Build AUR artifacts
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: packaging/linux/aur/build.sh "$RELEASE_TAG"
+
+      - name: Build Debian package
+        run: cargo deb --no-build --output dist/
+
+      - name: Build RPM package
+        run: cargo generate-rpm --output dist/
+
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/*.* --clobber
+
+      - name: Publish to AUR
+        uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
+        with:
+          pkgname: video-converter-daemon-bin
+          pkgbuild: dist/aur/PKGBUILD
+          assets: dist/aur/video-converter-daemon.install
+          commit_username: ${{ secrets.AUR_USERNAME }}
+          commit_email: ${{ secrets.AUR_EMAIL }}
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: Update to ${{ github.event.release.tag_name }}
+          test: true

@@ -1,0 +1,14 @@
+[Unit]
+Description=Video Converter Daemon
+Documentation=https://github.com/rubengees/video-converter-daemon
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/video-converter-daemon
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

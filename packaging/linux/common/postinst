@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+print_enable_hint() {
+    echo "Enable and start video-converter-daemon with:"
+    echo "  systemctl --user enable --now video-converter-daemon.service"
+}
+
+case "${1:-}" in
+    configure)
+        if [ -z "${2:-}" ]; then
+            print_enable_hint
+        fi
+        ;;
+    1)
+        print_enable_hint
+        ;;
+esac
+
+exit 0
