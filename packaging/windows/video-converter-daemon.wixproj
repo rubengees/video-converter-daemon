@@ -3,6 +3,7 @@
     <OutputPath>..\..\dist\</OutputPath>
     <InstallerPlatform>x64</InstallerPlatform>
     <AcceptEula>wix7</AcceptEula>
+    <SuppressIces>ICE91</SuppressIces>
 
     <PackageVersion Condition="'$(PackageVersion)' == ''">0.0.0</PackageVersion>
     <BinaryPath Condition="'$(BinaryPath)' == ''">..\..\target\release\video-converter-daemon.exe</BinaryPath>
