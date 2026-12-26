@@ -26,6 +26,7 @@
                        Value="&quot;[INSTALLFOLDER]video-converter-daemon.exe&quot;"
                        KeyPath="yes" />
         <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RemoveFolder Id="RemovePerUserProgramFilesFolder" Directory="PerUserProgramFilesFolder" On="uninstall" />
       </Component>
     </ComponentGroup>
 
