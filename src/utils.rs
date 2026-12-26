@@ -1,5 +1,6 @@
 use directories::UserDirs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use url::Url;
 
 const APP_DIR_NAME: &str = "video-converter-daemon";
@@ -29,4 +30,24 @@ fn videos_dir() -> PathBuf {
 
 pub(crate) fn file_url(path: &Path) -> String {
     Url::from_file_path(path).map_or_else(|()| path.display().to_string(), |url| url.to_string())
+}
+
+pub(crate) trait CommandExt {
+    fn no_console_window(&mut self) -> &mut Self;
+}
+
+#[cfg(windows)]
+impl CommandExt for Command {
+    fn no_console_window(&mut self) -> &mut Self {
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+        std::os::windows::process::CommandExt::creation_flags(self, CREATE_NO_WINDOW)
+    }
+}
+
+#[cfg(not(windows))]
+impl CommandExt for Command {
+    fn no_console_window(&mut self) -> &mut Self {
+        self
+    }
 }

@@ -1,3 +1,4 @@
+use crate::utils::CommandExt as _;
 use anyhow::Context;
 use serde::Deserialize;
 use serde_aux::prelude::*;
@@ -118,6 +119,7 @@ pub(crate) fn probe_video(input_path: &Path) -> anyhow::Result<Option<VideoInfo>
         .stdin(Stdio::null())
         .args(FLAGS)
         .arg(input_path)
+        .no_console_window()
         .output()?;
 
     if !ffprobe_result.status.success() {

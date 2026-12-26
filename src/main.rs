@@ -5,8 +5,8 @@ mod utils;
 
 use crate::ffmpeg::convert_video;
 use crate::ffprobe::probe_video;
-use crate::utils::{default_input_dir, default_output_dir, file_url};
-use anyhow::Context;
+use crate::utils::{CommandExt as _, default_input_dir, default_output_dir, file_url};
+use anyhow::{Context, ensure};
 use clap::Parser;
 use itertools::Itertools;
 use mpsc::channel;
@@ -14,6 +14,7 @@ use notify_debouncer_full::notify::RecursiveMode;
 use notify_debouncer_full::{DebounceEventResult, new_debouncer};
 use std::fs::create_dir_all;
 use std::path::PathBuf;
+use std::process::Command;
 use std::time::Duration;
 use std::{path, path::Path, sync::mpsc};
 use walkdir::WalkDir;
@@ -42,10 +43,13 @@ struct Cli {
 
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
+
     let input = path::absolute(cli.input.unwrap_or_else(default_input_dir))
         .context("Invalid input path")?;
     let output = path::absolute(cli.output.unwrap_or_else(default_output_dir))
         .context("Invalid output path")?;
+
+    ensure_ffmpeg_and_ffprobe()?;
 
     println!("Starting video-converter-daemon");
 
@@ -101,6 +105,23 @@ fn main() -> anyhow::Result<()> {
             }
             Err(e) => eprintln!("Directory watch errors: {}", e.iter().join(", ")),
         }
+    }
+
+    Ok(())
+}
+
+fn ensure_ffmpeg_and_ffprobe() -> anyhow::Result<()> {
+    for tool in ["ffmpeg", "ffprobe"] {
+        let output = Command::new(tool)
+            .arg("-version")
+            .no_console_window()
+            .output()
+            .with_context(|| format!("{tool} is required but not found on PATH"))?;
+
+        ensure!(
+            output.status.success(),
+            "{tool} is required but failed to start"
+        );
     }
 
     Ok(())

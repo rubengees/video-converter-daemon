@@ -10,7 +10,7 @@ pub fn ffmpeg_platform_flags() -> Vec<String> {
             ["-hwaccel", "d3d11va", "-hwaccel_output_format", "d3d11"]
                 .iter()
                 .map(|&s| s.to_string()),
-        )
+        );
     } else {
         flags.extend(
             [
@@ -23,7 +23,7 @@ pub fn ffmpeg_platform_flags() -> Vec<String> {
             ]
             .iter()
             .map(|&s| s.to_string()),
-        )
+        );
     }
 
     flags
@@ -97,7 +97,7 @@ pub fn ffmpeg_output_flags(video_info: &VideoInfo) -> Vec<String> {
             flags.extend(
                 ["-c:a", "libopus", "-b:a", "128k"]
                     .iter()
-                    .map(|flag| flag.to_string()),
+                    .map(ToString::to_string),
             );
         }
     }

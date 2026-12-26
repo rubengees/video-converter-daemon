@@ -3,7 +3,10 @@
     <OutputPath>..\..\dist\</OutputPath>
     <InstallerPlatform>x64</InstallerPlatform>
     <AcceptEula>wix7</AcceptEula>
-    <SuppressIces>ICE91</SuppressIces>
+
+    <!-- ICE61: AllowSameVersionUpgrades intentionally sets VersionMax to the current product version. -->
+    <!-- ICE91: the per-user Program Files install prefix does not need elevation. -->
+    <SuppressIces>ICE61;ICE91</SuppressIces>
 
     <PackageVersion Condition="'$(PackageVersion)' == ''">0.0.0</PackageVersion>
     <BinaryPath Condition="'$(BinaryPath)' == ''">..\..\target\release\video-converter-daemon.exe</BinaryPath>
@@ -11,6 +14,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="7.0.1" />
     <PackageReference Include="WixToolset.Util.wixext" Version="7.0.1" />
   </ItemGroup>
+
+  <Target Name="EncodeEnsureFFmpegScript" BeforeTargets="_CreateProjectDefineConstants">
+    <Exec Command="powershell -NoProfile -NonInteractive -Command &quot;[System.IO.File]::WriteAllText('$(IntermediateOutputPath)ensure-ffmpeg.b64', [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\ensure-ffmpeg.ps1'))), [System.Text.UTF8Encoding]::new($false))&quot;" />
+    <ReadLinesFromFile File="$(IntermediateOutputPath)ensure-ffmpeg.b64">
+      <Output TaskParameter="Lines" PropertyName="EnsureFFmpegEncodedCommand" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <DefineConstants>$(DefineConstants);EnsureFFmpegEncodedCommand=$(EnsureFFmpegEncodedCommand)</DefineConstants>
+    </PropertyGroup>
+  </Target>
 </Project>

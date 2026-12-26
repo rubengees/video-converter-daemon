@@ -2,6 +2,7 @@ use crate::ffmpeg_flags::{
     BASE_FLAGS, ffmpeg_input_flags, ffmpeg_output_flags, ffmpeg_platform_flags,
 };
 use crate::ffprobe::VideoInfo;
+use crate::utils::CommandExt as _;
 use anyhow::{Context, anyhow};
 use itertools::Itertools;
 use std::fs;
@@ -32,7 +33,8 @@ pub fn convert_video(
         .arg(input_path)
         .args(input_flags)
         .args(output_flags)
-        .arg(tmp_output_path);
+        .arg(tmp_output_path)
+        .no_console_window();
 
     println!(
         "Starting conversion: {}",
