@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Id="RubenGees.VideoConverterDaemon"
+           Name="Video Converter Daemon"
+           Manufacturer="Ruben Gees"
+           Version="$(var.PackageVersion)"
+           Language="1033"
+           Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <StandardDirectory Id="PerUserProgramFilesFolder">
+      <Directory Id="INSTALLFOLDER" Name="video-converter-daemon" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="ApplicationComponents" Directory="INSTALLFOLDER">
+      <Component Id="Application" Guid="a9c87d0a-76a9-4760-9e30-e08fc8a4b2bf">
+        <File Id="ApplicationExe" Source="$(var.BinaryPath)" />
+        <File Id="LicenseFile" Source="..\..\LICENSE.txt" />
+        <File Id="EnsureFFmpegScriptFile" Source="ensure-ffmpeg.ps1" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                       Name="VideoConverterDaemon"
+                       Type="string"
+                       Value="&quot;[INSTALLFOLDER]video-converter-daemon.exe&quot;"
+                       KeyPath="yes" />
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="ProductFeature" Title="Video Converter Daemon" Level="1">
+      <ComponentGroupRef Id="ApplicationComponents" />
+    </Feature>
+
+    <util:CloseApplication Id="CloseVideoConverterDaemon"
+                           Target="video-converter-daemon.exe"
+                           CloseMessage="yes"
+                           TerminateProcess="0"
+                           RebootPrompt="no" />
+
+    <CustomAction Id="EnsureFFmpeg"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[SystemFolder]WindowsPowerShell\v1.0\powershell.exe&quot;
+                              -NoProfile -NonInteractive -WindowStyle Hidden
+                              -ExecutionPolicy Bypass
+                              -File &quot;[#EnsureFFmpegScriptFile]&quot;"
+                  Execute="deferred"
+                  Impersonate="yes"
+                  Return="check" />
+
+    <InstallExecuteSequence>
+      <Custom Action="override Wix4CloseApplications_$(sys.BUILDARCHSHORT)" After="InstallInitialize" />
+      <Custom Action="EnsureFFmpeg" After="InstallFiles" Condition="NOT REMOVE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

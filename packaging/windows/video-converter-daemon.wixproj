@@ -1,0 +1,15 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+  <PropertyGroup>
+    <OutputPath>..\..\dist\</OutputPath>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <AcceptEula>wix7</AcceptEula>
+
+    <PackageVersion Condition="'$(PackageVersion)' == ''">0.0.0</PackageVersion>
+    <BinaryPath Condition="'$(BinaryPath)' == ''">..\..\target\release\video-converter-daemon.exe</BinaryPath>
+    <DefineConstants>PackageVersion=$(PackageVersion);BinaryPath=$(BinaryPath)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" Version="7.0.1" />
+  </ItemGroup>
+</Project>
