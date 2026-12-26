@@ -1,6 +1,7 @@
 mod ffmpeg;
 mod ffmpeg_flags;
 mod ffprobe;
+mod lock;
 mod utils;
 
 use crate::ffmpeg::convert_video;
@@ -52,6 +53,13 @@ fn main() -> anyhow::Result<()> {
     ensure_ffmpeg_and_ffprobe()?;
 
     println!("Starting video-converter-daemon");
+
+    let mut instance_lock = lock::SingleInstanceLock::acquire()?;
+    let Some(_instance_guard) = instance_lock.try_lock()? else {
+        eprintln!("Another instance of video-converter-daemon is already running");
+
+        return Ok(());
+    };
 
     create_dir_all(&input)
         .with_context(|| format!("Failed to create input directory {}", input.display()))?;

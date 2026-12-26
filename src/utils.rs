@@ -1,4 +1,4 @@
-use directories::UserDirs;
+use directories::{ProjectDirs, UserDirs};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use url::Url;
@@ -11,6 +11,11 @@ pub(crate) fn default_input_dir() -> PathBuf {
 
 pub(crate) fn default_output_dir() -> PathBuf {
     default_base_dir().join("output")
+}
+
+pub(crate) fn data_dir() -> PathBuf {
+    ProjectDirs::from("", "", APP_DIR_NAME)
+        .map_or_else(default_base_dir, |dirs| dirs.data_dir().to_path_buf())
 }
 
 fn default_base_dir() -> PathBuf {
