@@ -30,7 +30,7 @@ pub fn ffmpeg_platform_flags() -> Vec<String> {
 }
 
 pub fn ffmpeg_input_flags(video_info: &VideoInfo) -> Vec<String> {
-    let mut flags: Vec<String> = vec!["-f".to_string(), "mp4".to_string()];
+    let mut flags: Vec<String> = Vec::new();
 
     flags.extend(["-map".to_string(), format!("0:{}", video_info.video.index)]);
 
@@ -46,7 +46,7 @@ const FRAME_EXPONENT: f64 = 0.75;
 const FRAME_RATES: &[u16] = &[30, 60, 120, 144, 240];
 
 pub fn ffmpeg_output_flags(video_info: &VideoInfo) -> Vec<String> {
-    let mut flags: Vec<String> = Vec::new();
+    let mut flags: Vec<String> = vec!["-f".to_string(), "mp4".to_string()];
 
     let target_frame_rate = FRAME_RATES
         .iter()

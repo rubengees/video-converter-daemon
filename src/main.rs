@@ -142,10 +142,11 @@ fn try_convert(input_dir: &Path, input_file: &Path, output_dir: &Path) -> anyhow
         return Ok(());
     }
 
-    let output_path = &output_dir.join(input_file);
+    let mut output_path = output_dir.join(input_file);
+    output_path.set_extension("mp4");
 
     if output_path.exists() {
-        println!("{} already exists", file_url(output_path));
+        println!("{} already exists", file_url(&output_path));
 
         return Ok(());
     }
@@ -160,12 +161,12 @@ fn try_convert(input_dir: &Path, input_file: &Path, output_dir: &Path) -> anyhow
         })?;
     }
 
-    convert_video(full_path, output_path, &video_info)?;
+    convert_video(full_path, &output_path, &video_info)?;
 
     println!(
         "Successfully converted {} -> {}",
         file_url(full_path),
-        file_url(output_path)
+        file_url(&output_path)
     );
 
     Ok(())
