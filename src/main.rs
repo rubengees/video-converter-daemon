@@ -81,16 +81,7 @@ fn main() -> anyhow::Result<()> {
 
     println!("Checking input folder");
 
-    for entry in WalkDir::new(&input) {
-        match entry {
-            Ok(entry) => {
-                if let Err(e) = try_convert(&input, entry.relative_path(), &output) {
-                    eprintln!("Failed to convert file {}: {e:#}", entry.path().display());
-                }
-            }
-            Err(e) => eprintln!("Directory list error: {e:#}"),
-        }
-    }
+    try_convert_path(&input, &input, &output);
 
     println!("Waiting for file events");
 
@@ -102,12 +93,10 @@ fn main() -> anyhow::Result<()> {
                         continue;
                     }
 
+                    // Renames report both the old and new paths; the old one no
+                    // longer exists, so `try_convert` skips it on its own.
                     for path in &event.paths {
-                        let relative_path = path.strip_prefix(&input)?;
-
-                        if let Err(e) = try_convert(&input, relative_path, &output) {
-                            eprintln!("Failed to convert file {}: {e:#}", path.display());
-                        }
+                        try_convert_path(&input, path, &output);
                     }
                 }
             }
@@ -133,6 +122,23 @@ fn ensure_ffmpeg_and_ffprobe() -> anyhow::Result<()> {
     }
 
     Ok(())
+}
+
+fn try_convert_path(input_dir: &Path, path: &Path, output_dir: &Path) {
+    for entry in WalkDir::new(path) {
+        match entry {
+            Ok(entry) => {
+                let Ok(relative_path) = entry.path().strip_prefix(input_dir) else {
+                    continue;
+                };
+
+                if let Err(e) = try_convert(input_dir, relative_path, output_dir) {
+                    eprintln!("Failed to convert file {}: {e:#}", entry.path().display());
+                }
+            }
+            Err(e) => eprintln!("Directory list error: {e:#}"),
+        }
+    }
 }
 
 fn try_convert(input_dir: &Path, input_file: &Path, output_dir: &Path) -> anyhow::Result<()> {
